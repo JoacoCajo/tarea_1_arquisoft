@@ -1,0 +1,58 @@
+version: "3.9"
+
+networks:
+  loki: {}
+
+services:
+  loki:
+    image: grafana/loki:2.9.8
+    ports:
+      - "3100:3100"
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/loki-config.yml"]
+    volumes:
+      - ./loki/loki-config.yml:/etc/loki/loki-config.yml
+    networks:
+      - loki
+
+  promtail:
+    image: grafana/promtail:2.9.8
+    volumes:
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - ./promtail/promtail-config.yml:/etc/promtail/promtail-config.yml
+    command: ["-config.file=/etc/promtail/promtail-config.yml"]
+    networks:
+      - loki
+    depends_on:
+      - loki
+    user: root
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+    networks:
+      - loki
+    depends_on:
+      - loki
+
+  fastapi1:
+    build:
+      context: .
+      dockerfile: Dockerfile1
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+    networks:
+      - loki
+
+  fastapi2:
+    build:
+      context: .
+      dockerfile: Dockerfile2
+    ports:
+      - "8001:8000"  
+    restart: unless-stopped
+    networks:
+      - loki
